@@ -119,7 +119,7 @@ def test_get_average_spline_ignores_multisine():
     tau = 0.1 * time_s.size / sampling_frequency_Hz
     trend = 0.05 * ((1 + time_s / tau) ** -0.5 - 1)
     with_signal = get_average_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
-    trend_only = get_avarage_spline(trend, samples_per_period, sampling_frequency_Hz)
+    trend_only = get_average_spline(trend, samples_per_period, sampling_frequency_Hz)
     np.testing.assert_allclose(with_signal(time_s), trend_only(time_s), atol=1e-12)
 
 
