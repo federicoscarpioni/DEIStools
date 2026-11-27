@@ -50,7 +50,7 @@ def get_baseline_mean(
     return Baseline(intercept=intercept, slope=slope)
 
 
-def get_avarage_spline(
+def get_average_spline(
         signal: np.ndarray, 
         samples_per_period: int, 
         fs: float,

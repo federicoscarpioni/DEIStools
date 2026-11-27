@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from numpy.fft import rfft
-from deistools.processing.detrending import get_baseline_mean, get_baseline_extremes, get_avarage_spline
+from deistools.processing.detrending import get_baseline_mean, get_baseline_extremes, get_average_spline
 from synthetic_records import stationary_r_rc
 
 sampling_frequency_Hz = 20
@@ -73,34 +73,34 @@ def _spline_record(periods=50):
     return current, voltage, impedance, time_s, samples_per_period
 
 
-def test_get_avarage_spline_linear():
+def test_get_average_spline_linear():
     _, voltage, _, time_s, samples_per_period = _spline_record()
     trend = 3 + time_s * 0.01
-    spline = get_avarage_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
+    spline = get_average_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
     np.testing.assert_allclose(spline(time_s), trend, atol=1e-12)
 
 
-def test_get_avarage_spline_quadratic():
+def test_get_average_spline_quadratic():
     # The period mean of c*t^2 is its value at the centre plus c*var(t) over the
     # period, so the spline is exact up to that constant. A constant only
     # touches the DC bin, so the impedance is unaffected.
     _, voltage, _, time_s, samples_per_period = _spline_record()
     c = 1e-4
     trend = 3 + time_s * 0.01 + c * time_s**2
-    spline = get_avarage_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
+    spline = get_average_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
     difference = spline(time_s) - trend
     assert np.ptp(difference) < 1e-12
     expected_offset = c * (samples_per_period**2 - 1) / (12 * sampling_frequency_Hz**2)
     assert np.isclose(difference.mean(), expected_offset, atol=1e-12)
 
 
-def test_get_avarage_spline_power():
+def test_get_average_spline_power():
     # Diffusion-like relaxation A*((1 + t/tau)^(-1/2) - 1). Not a polynomial, so
     # the spline is not exact; check the impedance at the tones instead.
     current, voltage, impedance, time_s, samples_per_period = _spline_record()
     tau = 0.1 * time_s.size / sampling_frequency_Hz
     trend = 0.05 * ((1 + time_s / tau) ** -0.5 - 1)
-    spline = get_avarage_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
+    spline = get_average_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
     k_exc = harmonics * (time_s.size // samples_per_period)
 
     def fft_eis(response):
@@ -112,18 +112,18 @@ def test_get_avarage_spline_power():
     assert error_detrended.max() < 1e-3    # measured 1.2e-4 at the lowest tone
 
 
-def test_get_avarage_spline_ignores_multisine():
+def test_get_average_spline_ignores_multisine():
     # Period means hold no multisine content, so the spline must be the same
     # with and without the response on top of the trend.
     _, voltage, _, time_s, samples_per_period = _spline_record()
     tau = 0.1 * time_s.size / sampling_frequency_Hz
     trend = 0.05 * ((1 + time_s / tau) ** -0.5 - 1)
-    with_signal = get_avarage_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
+    with_signal = get_average_spline(voltage + trend, samples_per_period, sampling_frequency_Hz)
     trend_only = get_avarage_spline(trend, samples_per_period, sampling_frequency_Hz)
     np.testing.assert_allclose(with_signal(time_s), trend_only(time_s), atol=1e-12)
 
 
-def test_get_avarage_spline_needs_two_periods():
+def test_get_average_spline_needs_two_periods():
     _, voltage, _, _, samples_per_period = _spline_record(periods=1)
     with pytest.raises(ValueError):
-        get_avarage_spline(voltage, samples_per_period, sampling_frequency_Hz)
+        get_average_spline(voltage, samples_per_period, sampling_frequency_Hz)
